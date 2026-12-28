@@ -19,6 +19,7 @@ assert cfg.get('site_url',prefix)==prefix
 root=Path(cfg.get('public_root','.'))
 paths=['index.html','sitemap.xml']
 paths+=cfg.get('live_samples',[])
+paths+=sorted(p.as_posix() for p in root.rglob('*.html') if not p.parts[0] in cfg['exclude'] and not any(k.startswith('.') for k in p.parts))
 expected={}
 for p in set(paths):
     assert not p.startswith('/') and '..' not in Path(p).parts

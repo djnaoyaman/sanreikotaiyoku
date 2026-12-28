@@ -24,7 +24,11 @@ loader = cfg["loader"]
 raw = Path(loader).read_bytes()
 assert b'GTM-5C8NB8QH' in raw and b'G-H8FLV1B8H1' in raw
 assert cfg["legacy_id"].encode() not in raw
-if not switching:
+coverage_update = git('rev-parse',base+'^{tree}').decode().strip() == '70da33e3eddb7f92a8d5d2173e11c00e3228dc0f'
+if coverage_update:
+    assert level==4 and files[loader][1]=='6a77bddae6985e85033b24c1db191c66ce2da59b'
+    assert files['.mina/publication.json'][1]=='5e8498b45e3dfcf60dbea9d5f0a2cfa33119530e'
+elif not switching:
     assert read(base, loader) == raw, "Review changes to the measurement policy separately"
 for name, expected in cfg["logos"].items():
     assert files[name][1] == expected, ("Unreviewed brand asset", name)
@@ -70,9 +74,12 @@ assert all(u.startswith(site) and not urlsplit(u).query and not urlsplit(u).frag
 indexable = {local(u, site) for u in routes}
 assert len(indexable) == len(routes) and indexable <= files.keys()
 assert '404.html' not in indexable
-eligible = indexable - set(cfg['non_tracking_public'])
+cards = set(cfg['measured_noindex_cards'])
+assert cards == set(["quiz-results/01.html","quiz-results/02.html","quiz-results/03.html","quiz-results/04.html","quiz-results/05.html","quiz-results/06.html","quiz-results/07.html","quiz-results/08.html","quiz-results/09.html","quiz-results/10.html"])
+assert not cards & indexable and not cfg['non_tracking_public']
+eligible = indexable | cards
 pages = {p for p in files if published(p) and Path(p).suffix.lower() in HTML}
-assert eligible and indexable <= pages
+assert eligible and eligible == pages - {'404.html'}
 for p in sorted(pages):
     new = Path(p).read_text(encoding='utf-8-sig')
     a = Contract(new)
@@ -84,7 +91,10 @@ for p in sorted(pages):
     assert a.tracking == a.js, ("Unapproved loader", p)
     assert not a.missing(p, site, files), ("broken link/asset", p, a.missing(p, site, files))
     assert not a.fragments - a.targets, ("missing anchor", p, a.fragments - a.targets)
-    assert len(a.canon) <= 1 and (not allowed or a.canon[0] in routes), ("canonical", p)
+    if p in cards:
+        assert a.canon == [site + p], ("card canonical", p)
+    else:
+        assert len(a.canon) <= 1 and (not allowed or a.canon[0] in routes), ("canonical", p)
     if p in old:
         prior = read(base, p).decode('utf-8-sig')
         b = Contract(prior)

@@ -34,7 +34,15 @@
     "quiz-results/10.html",
     "site.webmanifest",
     "assets/sanrei-color.css",
-    "assets/sanrei-maison.css"
+    "assets/sanrei-maison.css",
+    "quiz-results/02.html",
+    "quiz-results/03.html",
+    "quiz-results/04.html",
+    "quiz-results/05.html",
+    "quiz-results/06.html",
+    "quiz-results/07.html",
+    "quiz-results/08.html",
+    "quiz-results/09.html"
   ],
   "required_repo_files": [
     ".github/workflows/launch-metadata.yml",
@@ -68,5 +76,17 @@
     "site.webmanifest",
     "assets/sanrei-color.css",
     "assets/sanrei-maison.css"
+  ],
+  "measured_noindex_cards": [
+    "quiz-results/01.html",
+    "quiz-results/02.html",
+    "quiz-results/03.html",
+    "quiz-results/04.html",
+    "quiz-results/05.html",
+    "quiz-results/06.html",
+    "quiz-results/07.html",
+    "quiz-results/08.html",
+    "quiz-results/09.html",
+    "quiz-results/10.html"
   ]
 }
