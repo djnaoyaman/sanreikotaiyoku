@@ -1,0 +1,72 @@
+{
+  "version": "2.3.0",
+  "site_url": "https://djnaoyaman.github.io/sanreikotaiyoku/",
+  "public_root": ".",
+  "source_mode": "static",
+  "analytics_mode": "consent",
+  "authority": "Static HTML files committed at the root are the release source. Preserve index policy, recovery documents, and existing QA.",
+  "source": [],
+  "exclude": [
+    "tests",
+    "scripts"
+  ],
+  "loader": "mina.js",
+  "legacy_tree": "745cdbfc4ced43c38ea7a5b05cb71960e5c8b66c",
+  "legacy_id": "G-NX6NQN9RZ1",
+  "non_tracking_public": [],
+  "logos": {
+    "assets/sanrei-wordmark-compact.svg": "44a4014392ee622d83c16dbae7344a6be8589ea7",
+    "assets/sanrei-wordmark.svg": "de6d46f6a04ae2e67c4df59a8167a4d584fa0b30"
+  },
+  "required_files": [
+    "index.html",
+    "404.html",
+    "llms.txt",
+    "sitemap.xml",
+    "mina.js",
+    "mina.css",
+    "assets/sanrei-wordmark-compact.svg",
+    "assets/sanrei-wordmark.svg",
+    "guide.html",
+    "quiz.html",
+    "profile.html",
+    "quiz-results/01.html",
+    "quiz-results/10.html",
+    "site.webmanifest",
+    "assets/sanrei-color.css",
+    "assets/sanrei-maison.css"
+  ],
+  "required_repo_files": [
+    ".github/workflows/launch-metadata.yml",
+    ".github/workflows/profile-checks.yml",
+    "tests/launch-metadata-browser.cjs",
+    "tests/launch-metadata.py",
+    "tests/profile-browser.cjs",
+    ".nojekyll",
+    ".github/workflows/mina-publication.yml"
+  ],
+  "samples": [
+    "guide.html",
+    "quiz.html",
+    "profile.html",
+    "quiz-results/01.html",
+    "quiz-results/10.html",
+    "404.html"
+  ],
+  "live_samples": [
+    "404.html",
+    "llms.txt",
+    "mina.js",
+    "mina.css",
+    "assets/sanrei-wordmark-compact.svg",
+    "assets/sanrei-wordmark.svg",
+    "guide.html",
+    "quiz.html",
+    "profile.html",
+    "quiz-results/01.html",
+    "quiz-results/10.html",
+    "site.webmanifest",
+    "assets/sanrei-color.css",
+    "assets/sanrei-maison.css"
+  ]
+}
