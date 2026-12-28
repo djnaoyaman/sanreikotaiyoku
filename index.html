@@ -2,15 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-NX6NQN9RZ1"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-NX6NQN9RZ1');
-</script>
+<meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="preload" href="assets/sanrei-noto-catch.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
   <link rel="preload" href="assets/sanrei-noto-first.woff2" as="font" type="font/woff2" crossorigin>
@@ -1409,6 +1401,8 @@ summary { min-height: 44px; }
 </style>
   <link rel="stylesheet" href="assets/sanrei-color.css?v=20261030-visual">
 <link rel="stylesheet" href="assets/sanrei-maison.css?v=20261030-1">
+<link rel="stylesheet" href="/sanreikotaiyoku/mina.css">
+<script defer src="/sanreikotaiyoku/mina.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へ</a>
@@ -1739,70 +1733,9 @@ summary { min-height: 44px; }
       </ol><p class="small">今回の入浴案内の資料確認日 2026年10月23日。</p><p class="small">既存資料確認日 2026年10月22日。<a href="#reading-note">このサイトの読み方</a></p></div></details>
     </section>    </section>
   </main>
-  <footer><a href="#top" class="brand"><img class="brand-logo" src="assets/sanrei-wordmark-compact.svg" width="550" height="100" alt="#酸冷交代浴"><span class="sr-only">のススメ</span></a><span id="author">記録<br><a href="profile.html" rel="author">作者・湯気文吾について ↗</a></span><span class="footer-en">FEEL. WONDER. THINK.<small class="site-updated">更新 <time datetime="2026-11-06">2026.11.06（協力施設・書体の更新）</time></small></span><a class="footer-top-link" href="#top">ページの先頭へ ↑</a></footer>
+  <footer><a href="#top" class="brand"><img class="brand-logo" src="assets/sanrei-wordmark-compact.svg" width="550" height="100" alt="#酸冷交代浴"><span class="sr-only">のススメ</span></a><span id="author">記録<br><a href="profile.html" rel="author">作者・湯気文吾について ↗</a></span><span class="footer-en">FEEL. WONDER. THINK.<small class="site-updated">更新 <time datetime="2026-11-06">2026.11.06（協力施設・書体の更新）</time></small></span><a class="footer-top-link" href="#top">ページの先頭へ ↑</a><button type="button" data-mina-settings>プライバシー設定</button></footer>
 <nav class="reading-tools" aria-label="ページの移動" aria-hidden="true" hidden inert><a class="back-to-top" href="#top"><span>上に戻る</span><span aria-hidden="true">↑</span></a></nav>
 <script>
-/* Small, explicit events for the public site. Never inject analytics into previews. */
-(() => {
-  if (window.sanreiAnalytics) return;
-  const destination = 'G-NX6NQN9RZ1';
-  const schemas = {
-    facility_click: ['facility_id', 'link_url', 'placement'],
-    facility_list_click: ['placement'],
-    product_click: ['product_id', 'link_url', 'placement'],
-    share_click: ['placement', 'method', 'content_type', 'item_id'],
-    share: ['method', 'content_type', 'item_id', 'placement'],
-    copy_link: ['placement', 'origin_placement', 'content_type', 'item_id'],
-    research_open: ['section_id'],
-    bath_select: ['bath'],
-    quiz_answer: ['course', 'question_number', 'correct'],
-    quiz_start: ['course'],
-    quiz_finish: ['course', 'answered', 'correct', 'completion']
-  };
-  function track(name, values = {}) {
-    if (location.origin !== 'https://djnaoyaman.github.io' || !location.pathname.startsWith('/sanreikotaiyoku/')) return;
-    if (typeof window.gtag !== 'function' || !schemas[name]) return;
-    const params = { send_to: destination, site_id: 'sanreikotaiyoku' };
-    for (const key of schemas[name]) {
-      let value = values[key];
-      if (typeof value !== 'string' || !value) continue;
-      if (key === 'link_url') {
-        try { const url = new URL(value); if (!['https:', 'http:'].includes(url.protocol)) continue; value = url.origin + url.pathname; } catch (_) { continue; }
-      }
-      params[key] = value.slice(0, 100);
-    }
-    try {
-      if (sessionStorage.getItem('sanrei_analytics_debug') === 'true') params.debug_mode = true;
-    } catch (_) {}
-    try { window.gtag('event', name, params); } catch (_) { /* Measurement must never block a visit. */ }
-  }
-  function research(element) {
-    const id = element.dataset.researchId;
-    if (id) track('research_open', { section_id: id });
-  }
-  window.sanreiAnalytics = { track, research };
-  function onClick(event) {
-    if (event.defaultPrevented || (event.type === 'auxclick' ? event.button !== 1 : event.button !== 0)) return;
-    const target = event.target.closest?.('a[data-track]');
-    if (target) {
-      const kind = target.dataset.track;
-      if (['facility_click', 'product_click', 'facility_list_click'].includes(kind)) track(kind, {
-        facility_id: target.dataset.facilityId,
-        product_id: target.dataset.productId,
-        link_url: target.href,
-        placement: target.dataset.placement || 'content'
-      });
-    }
-    if (event.type !== 'click') return;
-    const bath=event.target.closest?.('[data-bath]');if(bath&&event.isTrusted)track('bath_select',{bath:bath.dataset.bath});
-    const summary = event.target.closest?.('summary');
-    const detail = summary?.parentElement;
-    if (detail?.matches('details[data-research-id]:not(.gentle-disclosure)') && !detail.open && !event.target.closest('a, button')) research(detail);
-  }
-  document.addEventListener('click', onClick);
-  document.addEventListener('auxclick', onClick);
-})();
-
 const panel = document.querySelector('.experience-panel');
 const outer = document.querySelector('.outer-particles');
 const inner = document.querySelector('.inner-particles');
@@ -2039,9 +1972,6 @@ const shareStatus = document.querySelector('#share-status');
 let shareBusy = false;
 let copyBusy = false;
 let shareContext = { url: shareUrl, text: shareText, title: '#酸冷交代浴のススメ', placement: 'content', content_type: 'page', item_id: 'sanrei' };
-function shareParams(context = shareContext) {
-  return { placement: context.placement, content_type: context.content_type, item_id: context.item_id };
-}
 function prepareShare(button) {
   const id = button.dataset.shareTarget;
   const name = button.dataset.shareName;
@@ -2065,12 +1995,10 @@ async function sharePage(button) {
   shareBusy = true;
   prepareShare(button);
   const context = { ...shareContext };
-  window.sanreiAnalytics?.track('share_click', { ...shareParams(context), method: 'share_button' });
   try {
     if (navigator.share) {
       try {
         await navigator.share({ title: context.title, text: context.text, url: context.url });
-        window.sanreiAnalytics?.track('share', { ...shareParams(context), method: 'web_share' });
         return;
       } catch (error) { if (error.name === 'AbortError') return; }
     }
@@ -2087,16 +2015,12 @@ shareDialog.addEventListener('click', event => {
   const r = shareDialog.getBoundingClientRect();
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) shareDialog.close();
 });
-document.querySelector('#share-x').addEventListener('click', () => {
-  window.sanreiAnalytics?.track('share_click', { ...shareParams(), method: 'x_intent', placement: 'share_dialog' });
-});
 document.querySelector('#copy-share-url').addEventListener('click', async () => {
   if (copyBusy) return;
   copyBusy = true;
   const context = { ...shareContext };
   try {
     await navigator.clipboard.writeText(context.url);
-    window.sanreiAnalytics?.track('copy_link', { ...shareParams(context), origin_placement: context.placement, placement: 'share_dialog' });
     shareStatus.textContent = 'URLをコピーしました。気になる人に送ってみてください。';
   } catch (_) {
     shareInput.focus();
@@ -2125,7 +2049,6 @@ class GentleDisclosure {
       event.preventDefault();
       const nextOpen = !this.targetOpen;
       this.setOpen(nextOpen);
-      if (nextOpen) window.sanreiAnalytics?.research(this.element);
     });
     element.addEventListener('toggle', () => {
       if (!this.animation) { this.targetOpen = element.open; this.sync(); }
