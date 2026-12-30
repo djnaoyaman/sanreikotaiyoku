@@ -1,10 +1,8 @@
 name: Launch metadata checks
 on:
   pull_request:
-    paths: ['404.html', 'llms.txt', 'tests/launch-metadata.py', 'tests/launch-metadata-browser.cjs', '.github/workflows/launch-metadata.yml']
   push:
     branches: [main]
-    paths: ['404.html', 'llms.txt', 'tests/launch-metadata.py', 'tests/launch-metadata-browser.cjs', '.github/workflows/launch-metadata.yml']
 permissions:
   contents: read
 jobs:
@@ -14,13 +12,74 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Route existing site QA without suppressing its required check
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          NATIVE_PATHS: '["404.html","llms.txt","tests/launch-metadata.py","tests/launch-metadata-browser.cjs",".github/workflows/launch-metadata.yml"]'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          python3 .mina/risk.py --base "$BASE_SHA" --head "$HEAD_SHA"
+          python3 - <<'PY'
+          import fnmatch, json, os, subprocess
+          from pathlib import Path
+
+          def match(path, patterns):
+              # fnmatch matches '*' across separators, conservatively retaining every old path trigger.
+              return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+
+          def run_native(level, changed, patterns):
+              if level not in (1, 2, 3, 4):
+                  raise ValueError(f'Invalid MINA tier: {level}')
+              return level >= 3 or any(match(path, patterns) for path in changed)
+
+          # Regression tests for relevant, irrelevant, nested and unknown/L4 cases.
+          assert run_native(1, ['profile.html'], ['profile.html'])
+          assert run_native(2, ['nested/page.html'], ['**.html'])
+          assert run_native(2, ['assets/brand/a/logo.webp'], ['assets/brand/**'])
+          assert run_native(3, ['other.css'], ['profile.html'])
+          assert run_native(4, ['unclassified'], ['profile.html'])
+          assert not run_native(2, ['unrelated.webp'], ['profile.html'])
+          try:
+              run_native(0, [], [])
+          except ValueError:
+              pass
+          else:
+              raise AssertionError('Invalid routing tier must fail')
+
+          base, head = os.environ['BASE_SHA'], os.environ['HEAD_SHA']
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'mina-risk.json').read_text())
+          if report['base'] != base or report['head'] != head or report['errors']:
+              raise RuntimeError('Native QA risk report is not the verified candidate')
+          patterns = json.loads(os.environ['NATIVE_PATHS'])
+          if not patterns or not all(isinstance(p, str) and p for p in patterns):
+              raise ValueError('Missing native QA path rules')
+          raw = subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', '-z', base, head, '--'])
+          changed = [p.decode('utf-8') for p in raw.split(b'\0') if p]
+          if set(changed) != set(report['reasons']):
+              raise RuntimeError('Native QA changed paths do not match complete MINA classification')
+          required = run_native(report['level'], changed, patterns)
+          print(f"Native QA L{report['level']}, changed={len(changed)}, scope={required}")
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('run=' + str(required).lower(), file=out)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print(f"Native QA L{report['level']} / changed {len(changed)} / " + ('existing checks required' if required else 'no original path matched; MINA L1/L2 checks remain required'), file=out)
+          PY
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.run == 'true'
         with:
           node-version: '22'
       - run: python3 tests/launch-metadata.py
+        if: steps.scope.outputs.run == 'true'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
+        if: steps.scope.outputs.run == 'true'
       - name: Prepare exact Node Playwright 1.56.1 on Ubuntu 24.04 without APT
+        if: steps.scope.outputs.run == 'true'
         env:
           # Official Noble image, verified by Sakanamushi job 162927283762 and Jomon-Yayoi job 162981143850.
           # Baseline sanreikotaiyoku consent job 162286373740: Ubuntu 24.04, Chromium 141.0.7390.37 rev 1194.
@@ -61,6 +120,7 @@ jobs:
           echo "MINA_NATIVE_PW_IMAGE=$IMAGE" >> "$GITHUB_ENV"
           echo "MINA_NATIVE_NODE_BIN=$NODE_BIN" >> "$GITHUB_ENV"
       - name: Run existing browser test (same script and assertions)
+        if: steps.scope.outputs.run == 'true'
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/test-artifacts"
@@ -71,7 +131,7 @@ jobs:
             -v "$GITHUB_WORKSPACE/test-artifacts:/work/test-artifacts" \
             --entrypoint /opt/mina-node "$MINA_NATIVE_PW_IMAGE" tests/launch-metadata-browser.cjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         with:
           name: launch-metadata-review
           path: test-artifacts/launch-metadata/
