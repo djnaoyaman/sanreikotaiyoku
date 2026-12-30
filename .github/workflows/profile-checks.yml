@@ -16,10 +16,75 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: |
+      - name: Prepare exact Node Playwright 1.56.1 on Ubuntu 24.04 without APT
+        env:
+          # Official Noble image, verified by Sakanamushi job 162927283762 and Jomon-Yayoi job 162981143850.
+          # Baseline sanreikotaiyoku consent job 162286373740: Ubuntu 24.04, Chromium 141.0.7390.37 rev 1194.
+          IMAGE: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$IMAGE"
+          NODE_BIN="$(readlink -f "$(command -v node)")"
+          test -x "$NODE_BIN"
+          docker run --rm -i --pull=never --network none --user "$(id -u):$(id -g)" \
+            --cap-drop=ALL --security-opt=no-new-privileges -e HOME=/tmp \
+            -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright -e EXPECTED_NODE_VERSION="$(node -p process.versions.node)" \
+            -v "$NODE_BIN:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            --entrypoint /opt/mina-node "$IMAGE" - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { chromium } = require('playwright');
+          assert.match(fs.readFileSync('/etc/os-release', 'utf8'), /^VERSION_ID="?24\.04"?$/m);
+          assert.equal(process.arch, 'x64');
+          assert.equal(process.versions.node, process.env.EXPECTED_NODE_VERSION);
+          assert.equal(require('playwright/package.json').version, '1.56.1');
+          assert.equal(process.env.PLAYWRIGHT_BROWSERS_PATH, '/ms-playwright');
+          const core = path.dirname(require.resolve('playwright-core'));
+          const builds = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8')).browsers;
+          for (const name of ['chromium', 'chromium-headless-shell']) {
+            const build = builds.find(item => item.name === name);
+            assert.ok(build, name);
+            assert.equal(build.revision, '1194');
+            assert.equal(build.browserVersion, '141.0.7390.37');
+            const dir = path.join('/ms-playwright', name.replace(/-/g, '_') + '-' + build.revision);
+            assert.ok(fs.statSync(dir).isDirectory(), dir);
+            console.log(name, build.browserVersion, build.revision, dir);
+          }
+          fs.accessSync(chromium.executablePath(), fs.constants.X_OK);
+          console.log('Node', process.versions.node, 'Playwright', require('playwright/package.json').version);
+          NODE
+          echo "MINA_NATIVE_PW_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "MINA_NATIVE_NODE_BIN=$NODE_BIN" >> "$GITHUB_ENV"
+      - name: Run existing browser test (same script and assertions)
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/test-artifacts"
+          docker run --rm -i --pull=never --network none --init --shm-size=1g \
+            --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -v "$MINA_NATIVE_NODE_BIN:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            -v "$GITHUB_WORKSPACE/test-artifacts:/work/test-artifacts" \
+            --entrypoint /bin/bash "$MINA_NATIVE_PW_IMAGE" -se <<'TEST'
+          set -euo pipefail
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12); print(sys.version)'
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/profile-http.log 2>&1 &
-          node tests/profile-browser.cjs
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import time, urllib.request
+          for attempt in range(50):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:8765/index.html', timeout=1) as response:
+                      assert response.status == 200
+                  break
+              except (OSError, TimeoutError):
+                  if attempt == 49:
+                      raise
+                  time.sleep(0.2)
+          PY
+          /opt/mina-node tests/profile-browser.cjs
+          TEST
       - uses: actions/upload-artifact@v4
         if: always()
         with:
